@@ -1,0 +1,30 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Toda leitura e escrita é executada exclusivamente pelo backend Node.js
+    // via Firebase Admin SDK (que ignora as regras de cliente).
+    // Bloquear acesso direto protege gabaritos (isCorrect), pontuações e histórico.
+
+    match /meta/{docId} {
+      allow read, write: if false;
+    }
+
+    match /classes/{classId} {
+      allow read, write: if false;
+    }
+
+    match /quizzes/{quizId} {
+      allow read, write: if false;
+    }
+
+    match /history/{entryId} {
+      allow read, write: if false;
+    }
+
+    // Bloqueio padrão (deny-by-default) para qualquer outra coleção
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

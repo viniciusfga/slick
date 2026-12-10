@@ -1,0 +1,21 @@
+# Dependências
+node_modules/
+
+# Build / Logs
+dist/
+*.log
+npm-debug.log*
+
+# Credenciais e variáveis de ambiente (NUNCA subir para o GitHub)
+.env
+.env.*
+!.env.example
+serviceAccountKey.json
+*firebase-adminsdk*.json
+
+# Dados locais de execução
+ranking-turma/server/data/
+
+# Sistema / Editores
+.DS_Store
+Thumbs.db

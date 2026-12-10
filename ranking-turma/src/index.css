@@ -1,0 +1,13 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body { @apply bg-[#46178f] text-white font-sans antialiased; }
+
+.btn3d { @apply rounded-xl font-extrabold transition active:translate-y-1 active:shadow-none; box-shadow: 0 5px 0 rgba(0,0,0,.25); }
+
+@keyframes float { 0%,100% { transform: translateY(0) rotate(0) } 50% { transform: translateY(-30px) rotate(20deg) } }
+.float { animation: float 9s ease-in-out infinite; }
+
+@keyframes shine { 0%,100% { filter: drop-shadow(0 0 12px #ffd93d) } 50% { filter: drop-shadow(0 0 30px #ffd93d) } }
+.shine { animation: shine 2s ease-in-out infinite; }
