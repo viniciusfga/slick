@@ -13,7 +13,7 @@
 | **2:00 – 3:30** | 1 min 30s | Demonstração das funcionalidades | [02 — Funcionalidades](./02-funcionalidades.md) |
 | **3:30 – 5:30** | 2 min | Arquitetura e tecnologias | [03 — Arquitetura](./03-arquitetura.md) |
 | **5:30 – 6:30** | 1 min | Estrutura e persistência dos dados | [03 — Arquitetura](./03-arquitetura.md) |
-| **6:30 – 7:30** | 1 min | Planejamento de integração com Firebase | [04 — Firebase](./04-firebase.md) |
+| **6:30 – 7:30** | 1 min | Integração com Firebase (Cloud Firestore) e Segurança | [04 — Firebase](./04-firebase.md) |
 | **7:30 – 8:00** | 30 s | Conclusão e diferenciais | [README](./README.md) |
 
 ---
@@ -109,40 +109,39 @@
 ## 5. Estrutura e Persistência dos Dados (`5:30 – 6:30`)
 
 ### O que falar
-> "Hoje o sistema usa uma estratégia de **persistência híbrida local**, pensada para funcionar sem depender de servidor externo.
-> No backend, gravamos três arquivos JSON estruturados na pasta `server/data`: `classes.json` para turmas e alunos, `quizzes.json` para os questionários e `history.json` para o histórico de até 200 relatórios.
-> Para evitar corrupção de dados em gravações rápidas, cada store usa **escrita atômica**: primeiro grava em um arquivo temporário `.tmp`, mantém uma cópia de segurança `.bak` e só então substitui o arquivo principal via fila sequencial.
+> "Hoje o sistema usa **persistência em nuvem com Firebase Cloud Firestore** no projeto `slick-quiz`, combinada com espelho/fallback local para resiliência em sala.
+> No Firestore, organizamos os dados nas coleções `classes` (turmas e alunos), `quizzes` (questionários e perguntas), `history` (histórico de até 200 relatórios) e `meta` (revisões e ordem).
+> Como contingência offline, cada store também mantém gravação atômica em `server/data/*.json` (`.tmp` → `.bak` → rename).
 > Já as salas ao vivo e sessões de quiz ficam em **memória RAM (`Map`)** para resposta instantânea, expirando automaticamente após 2 horas.
-> No navegador, o `localStorage` funciona como cache offline com sincronização automática quando o servidor reconecta, e o `sessionStorage` guarda os tokens temporários de reconexão da sala."
+> No navegador, o `localStorage` funciona como cache offline e o `sessionStorage` guarda os tokens temporários de reconexão da sala."
 
 ### O que mostrar na tela
 - Tabela de persistência e o diagrama de entidades (`erDiagram`) em [03 — Arquitetura](./03-arquitetura.md).
 
 ### Informações essenciais
-- 3 camadas de armazenamento: Disco local (JSON atômico + `.bak`), Memória RAM (salas ao vivo) e Navegador (`localStorage` + `sessionStorage`).
-- Limitação consciente: dados locais e salas em RAM não escalam para uso multi-escola em nuvem.
+- 3 camadas de armazenamento: Cloud Firestore (banco principal em nuvem) + espelho JSON atômico, Memória RAM (salas ao vivo) e Navegador (`localStorage` + `sessionStorage`).
+- Entidades principais do CRUD: `ClassRoom` (Turma), `Student` (Aluno), `Quiz` (Questionário) e `QuizHistoryEntry` (Histórico).
 
 ### Transição
-> "E é exatamente para superar essa limitação local que planejamos a próxima etapa evolutiva do projeto: a integração com o Firebase."
+> "Vamos ver em detalhes como conectamos o projeto ao Firebase e como garantimos a segurança desses dados."
 
 ---
 
-## 6. Planejamento de Integração com Firebase (`6:30 – 7:30`)
+## 6. Integração com Firebase e Segurança (`6:30 – 7:30`)
 
 ### O que falar
-> "Deixando bem claro: o **Firebase ainda não está implementado** — ele é o nosso plano arquitetural de evolução para a nuvem.
-> A escolha do Firebase resolve três desafios de uma vez: acesso de qualquer dispositivo, suporte a múltiplos professores e participação dos alunos fora da rede Wi-Fi local.
-> No **Cloud Firestore**, a estrutura já se encaixa naturalmente nos nossos documentos JSON, organizando coleções de `classes`, `quizzes` e `history` sob o `teacherId` de cada professor.
-> Na **Autenticação**, o professor fará login com Google ou e-mail/senha, enquanto o aluno continuará entrando sem cadastro usando **Firebase Auth Anônimo** aliado ao PIN.
-> Na **Segurança**, as *Security Rules* garantirão isolamento por professor e bloqueio de leitura direta do gabarito pelos alunos, mantendo a validação de respostas no backend ou em Cloud Functions.
-> Como nossos módulos de persistência já são desacoplados no servidor e nos hooks do frontend, essa migração poderá ser feita de forma incremental."
+> "O projeto já está conectado ao **Cloud Firestore** no Firebase (`slick-quiz`) através do **Firebase Admin SDK** no backend Node.js.
+> Toda operação de CRUD — criar, editar, listar e excluir turmas, alunos, questionários e relatórios — é persistida diretamente no Firestore, e podemos conferir o status ativo em `/health` ou no Console do Firebase.
+> Na parte de **segurança**, adotamos uma arquitetura autoritativa: o frontend não acessa o Firestore diretamente. Publicamos **Firestore Security Rules** (`allow read, write: if false;` para clientes) diretamente no projeto `slick-quiz` via script automatizado (`npm run firebase:deploy-rules`), impedindo que qualquer aluno leia o gabarito (`isCorrect`) ou adultere pontuações direto no banco.
+> No servidor, também isolamos rotas e eventos administrativos para o computador do professor (`localhost` ou `ADMIN_ACCESS_KEY`), aplicamos *rate limiting* por IP, PIN criptográfico e proteção contra sequestro de sessão — inclusive quando usado com túnel público (`npm run tunnel`) para alunos em 4G/5G."
 
 ### O que mostrar na tela
-- Tabela **Atual × Futuro** e o diagrama da arquitetura futura em [04 — Firebase](./04-firebase.md).
+- Diagrama da arquitetura com Firebase e tabela de coleções em [04 — Firebase](./04-firebase.md) (e opcionalmente o Console do Firestore em `slick-quiz`).
 
 ### Informações essenciais
-- Enfatizar que é **planejamento futuro (não implementado)**.
-- Cobrir os 4 pilares: Firestore (modelo), Auth (professor + aluno anônimo), Security Rules (isolamento e gabarito) e migração incremental.
+- Demonstrar que o **Cloud Firestore está ativo e integrado** (CRUD completo nas coleções `classes`, `quizzes`, `history` e `meta`).
+- Destacar as **Security Rules publicadas** e a proteção do gabarito/pontuações no backend.
+- Mencionar evolução futura opcional: Firebase Authentication para múltiplos professores.
 
 ### Transição
 > "Para encerrar, deixo um resumo dos principais diferenciais e resultados alcançados."

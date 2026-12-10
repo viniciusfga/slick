@@ -4,11 +4,14 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import 'dotenv/config';
+import { existsSync } from 'fs';
 import { createServer } from 'http';
 import { networkInterfaces } from 'os';
+import { dirname, resolve } from 'path';
+import { fileURLToPath } from 'url';
 import express from 'express';
 import cors from 'cors';
-import { createSocketServer, isAllowedOrigin } from './socket.js';
+import { createSocketServer, getPublicUrl, isAllowedOrigin } from './socket.js';
 import { getFirebaseStatus, initFirebase } from './storage/firebase.js';
 import {
   createRateLimiter,
@@ -141,7 +144,10 @@ app.get('/health', (_req, res) => {
 });
 
 app.get('/api/network-info', (_req, res) => {
-  res.json(getLanAddresses());
+  res.json({
+    ...getLanAddresses(),
+    publicUrl: getPublicUrl(),
+  });
 });
 
 app.get('/api/state', (_req, res) => {
@@ -246,6 +252,20 @@ app.delete('/api/history/:id', requireAdminHttp, async (req, res) => {
   }
   res.json({ ok: true });
 });
+
+// ─── Frontend estático (quando compilado em ranking-turma/dist) ───────────────
+// Permite servir app + API + Socket.IO em uma única porta (ideal para túnel público ou deploy)
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+const FRONTEND_DIST_DIR = resolve(__dirname, '../..', 'dist');
+const FRONTEND_INDEX_HTML = resolve(FRONTEND_DIST_DIR, 'index.html');
+
+if (existsSync(FRONTEND_INDEX_HTML)) {
+  app.use(express.static(FRONTEND_DIST_DIR));
+  app.get(/^\/(?!api\/|socket\.io\/|health$).*/, (_req, res) => {
+    res.sendFile(FRONTEND_INDEX_HTML);
+  });
+}
 
 async function bootstrap(): Promise<void> {
   const fbStatus = await initFirebase();

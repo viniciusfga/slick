@@ -14,6 +14,12 @@ npm install
 
 # 2. Iniciar os servidores de desenvolvimento (Express :3001 + Vite :5173)
 npm run dev
+
+# Opcional — Iniciar com túnel público Cloudflare (para alunos no 4G/5G ou outro Wi-Fi):
+npm run tunnel
+
+# Opcional — Publicar firestore.rules no projeto Firebase (slick-quiz):
+npm run firebase:deploy-rules
 ```
 
 ### Rotas disponíveis
@@ -79,15 +85,16 @@ Para que os alunos entrem na sala utilizando seus próprios celulares conectados
 ## 🛠️ Tecnologias Utilizadas
 
 - **Frontend:** React 19, TypeScript, Vite, Tailwind CSS, Framer Motion, Lucide React, Dicebear, QRCode.react, Socket.IO Client.
-- **Backend:** Node.js, Express, Socket.IO, TypeScript, TSX, CORS.
-- **Orquestração:** Concurrently.
+- **Backend:** Node.js, Express, Socket.IO, TypeScript, TSX, CORS, `firebase-admin`, `dotenv`.
+- **Banco de Dados:** Firebase Cloud Firestore (projeto `slick-quiz`, coleções `classes`, `quizzes`, `history` e `meta`) com espelho/fallback em JSON local e Firestore Security Rules publicadas.
+- **Orquestração:** Concurrently e Cloudflare Tunnel (`npm run tunnel`).
 
 ---
 
 ## 📂 Estrutura de Arquivos
 
 ```text
-gamificacao/
+slick/
 ├── package.json              # Scripts raiz (dev, build, install:all com concurrently)
 ├── README.md                 # Documentação completa
 └── ranking-turma/            # Frontend e Backend da aplicação

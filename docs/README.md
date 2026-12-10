@@ -10,9 +10,10 @@
 |---|---|---|
 | **[01 — Projeto e Proposta](./01-projeto.md)** | Problema, justificativa, objetivo geral, público-alvo, solução e diferenciais | `0:00 – 2:00` |
 | **[02 — Funcionalidades](./02-funcionalidades.md)** | Fluxos visuais das funcionalidades implementadas, parciais e planejadas | `2:00 – 3:30` |
-| **[03 — Arquitetura e Dados](./03-arquitetura.md)** | Arquitetura geral, stack tecnológica, tempo real (Socket.IO) e persistência local | `3:30 – 6:30` |
-| **[04 — Evolução com Firebase](./04-firebase.md)** | Planejamento futuro para nuvem, Firestore, autenticação e segurança *(não implementado)* | `6:30 – 7:30` |
+| **[03 — Arquitetura e Dados](./03-arquitetura.md)** | Arquitetura geral, stack tecnológica, tempo real (Socket.IO) e persistência (Firestore + fallback local) | `3:30 – 6:30` |
+| **[04 — Integração com Firebase](./04-firebase.md)** | Banco de dados Cloud Firestore (`slick-quiz`), coleções, segurança e regras publicadas | `6:30 – 7:30` |
 | **[05 — Roteiro de Apresentação (8 min)](./05-apresentacao.md)** | Script cronometrado bloco a bloco com fala, tela, pontos-chave e transições | `0:00 – 8:00` |
+| **[06 — Apresentação: Banco de Dados](./06-apresentacao-banco-de-dados.md)** | Guia focado na disciplina de BD: classes, NoSQL, CRUD no Firestore, conexão, transações e segurança | `5:00 – 7:00` |
 
 ---
 
@@ -23,7 +24,7 @@ flowchart LR
     P["Professor (Painel Web)"] -->|"Cria turmas, quizzes e sala"| S["Servidor Node.js (Express + Socket.IO)"]
     S <-->|"WebSocket em tempo real"| A["Alunos no Celular (PIN / QR Code)"]
     S -->|"Sincronização instantânea"| T["Modo Projetor (Telão da Sala)"]
-    S -->|"Escrita atômica"| D[("Arquivos JSON Locais")]
+    S -->|"Firebase Admin SDK"| D[("Cloud Firestore (slick-quiz) + Fallback JSON")]
 ```
 
 ### Estado Atual do Projeto
@@ -36,7 +37,7 @@ flowchart LR
 | **Modo Projetor em tempo real (Ranking da Turma)** | Implementado |
 | **Relatório Final, Histórico por turma e Exportação PDF/CSV** | Implementado |
 | **Avatares e personalização** | Parcial (catálogo de 46 avatares pelo professor; customização pelo aluno planejada) |
-| **Integração com Firebase (Nuvem e Autenticação)** | Planejado *(não implementado)* |
+| **Integração com Firebase (Cloud Firestore + Security Rules)** | Implementado (projeto `slick-quiz` via Firebase Admin SDK; autenticação multi-professor planejada) |
 
 ---
 
@@ -48,7 +49,7 @@ flowchart LR
 | **Recursos Visuais** | DiceBear (`adventurer` e `bottts`), `qrcode.react` (QR Code SVG) |
 | **Tempo Real** | Socket.IO Client + Socket.IO Server (WebSocket com fallback HTTP polling) |
 | **Backend** | Node.js, Express 4, TypeScript, TSX, CORS |
-| **Persistência Atual** | Arquivos JSON em disco (`classes.json`, `quizzes.json`, `history.json`) com backup `.bak` + cache `localStorage` |
+| **Persistência** | Cloud Firestore (`slick-quiz`: coleções `classes`, `quizzes`, `history`, `meta`) com espelho/fallback em JSON local + cache `localStorage` |
 | **Orquestração** | `concurrently` (execução simultânea de frontend `:5173` e backend `:3001`) |
 
 ---

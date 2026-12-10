@@ -7,6 +7,7 @@
     "dev": "concurrently -n SERVER,VITE -c magenta,cyan \"npm run dev:server\" \"npm run dev:client\"",
     "dev:server": "npm --prefix ranking-turma/server run dev",
     "dev:client": "npm --prefix ranking-turma run dev",
+    "tunnel": "node scripts/start-tunnel.mjs",
     "build": "npm --prefix ranking-turma run build && npm --prefix ranking-turma/server run build",
     "preview": "npm --prefix ranking-turma run preview",
     "lint": "npm --prefix ranking-turma run lint",

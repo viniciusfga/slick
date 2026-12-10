@@ -37,7 +37,7 @@ Desenvolver uma **aplicação web interativa de gamificação escolar** que perm
 - **Reduzir atrito de entrada**: conectar celulares dos alunos em segundos via PIN de 6 dígitos ou QR Code.
 - **Unificar gamificação contínua e quizzes**: integrar pontos de participação diária com resultados de questionários ao vivo.
 - **Fornecer feedback instantâneo**: exibir resultados, gabarito, explicações e métricas detalhadas ao final da atividade.
-- **Garantir continuidade técnica**: manter persistência local confiável hoje, com arquitetura preparada para evolução em nuvem com Firebase.
+- **Garantir continuidade técnica**: persistência em nuvem com **Firebase Cloud Firestore** (`slick-quiz`), espelho/fallback em JSON local e suporte a túnel público (`npm run tunnel`) para acesso via 4G/5G.
 
 ---
 

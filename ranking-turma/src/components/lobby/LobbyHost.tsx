@@ -178,6 +178,9 @@ export function LobbyHost(store?: Partial<Store> & { quizzes?: Quiz[] }) {
   const isLoopback = typeof window !== 'undefined' && LOOPBACK_HOSTS.has(window.location.hostname);
   const resolvedOrigin = (() => {
     if (typeof window === 'undefined') return 'http://localhost:5173';
+    if (networkInfo?.publicUrl) {
+      return networkInfo.publicUrl.replace(/\/$/, '');
+    }
     if (selectedHost) {
       const port = window.location.port ? `:${window.location.port}` : '';
       return `${window.location.protocol}//${selectedHost}${port}`;

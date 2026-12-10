@@ -27,9 +27,10 @@ flowchart TB
         QE["QuizEngine (Máquina de estados, timers, pontuação e relatório)"]
     end
 
-    subgraph Dados["Camada de Persistência Atual"]
+    subgraph Dados["Camada de Persistência"]
         MEM[("Memória RAM - Salas ativas e sessões de quiz")]
-        JSON[("Disco Local (server/data) - classes.json, quizzes.json, history.json e .bak")]
+        FS[("Cloud Firestore (slick-quiz) - classes, quizzes, history e meta")]
+        JSON[("Espelho / Fallback JSON (server/data) - .json e .bak")]
         CACHE[("Cache do Navegador - localStorage e sessionStorage")]
     end
 
@@ -47,8 +48,9 @@ flowchart TB
     WS --> QE
     RM --> MEM
     QE --> MEM
-    API --> JSON
-    WS --> JSON
+    API --> FS
+    WS --> FS
+    FS -.-> JSON
 ```
 
 ---
@@ -142,13 +144,12 @@ sequenceDiagram
 
 ## 6. Estrutura e Persistência de Dados
 
-Atualmente o sistema utiliza **persistência híbrida local** (sem banco de dados externo), combinando arquivos JSON no servidor, cache no navegador e memória RAM para sessões efêmeras.
+Atualmente o sistema utiliza **persistência em nuvem com Cloud Firestore** (projeto `slick-quiz` via Firebase Admin SDK), combinada com espelho/fallback em arquivos JSON locais, cache no navegador e memória RAM para sessões efêmeras de quiz ao vivo.
 
 | Armazenamento | Onde Fica | O que Guarda | Comportamento / Resiliência |
 |---|---|---|---|
-| **`classes.json`** | `server/data/` | Turmas, cores/ícones, alunos, avatares, pontuações, flag `hidden` e número de revisão | Gravação atômica (`.tmp` → backup `.bak` → rename), fila sequencial e migração automática v1→v2 |
-| **`quizzes.json`** | `server/data/` | Biblioteca de questionários, perguntas, alternativas, tempos e regras de pontuação | Gravação atômica + `.bak`; cria 2 quizzes demonstrativos no primeiro uso |
-| **`history.json`** | `server/data/` | Histórico de relatórios finais por turma (até 200 registros) | Gravação atômica + `.bak`; consultado via API REST `/api/history` |
+| **Cloud Firestore (`classes`, `quizzes`, `history`, `meta`)** | Firebase (`slick-quiz`) | Turmas, alunos, pontuações, questionários, histórico (até 200 relatórios) e metadados de revisão/ordem | Persistência principal via Firebase Admin SDK, com migração automática de dados locais e **Security Rules** bloqueando acesso direto de clientes |
+| **Arquivos JSON (`server/data/*.json`)** | Disco Local | Espelho/fallback de `classes.json`, `quizzes.json` e `history.json` | Gravação atômica (`.tmp` → backup `.bak` → rename) para contingência offline |
 | **Memória RAM (`Map`)** | Processo Node.js | Salas ativas (`rooms`), índice de reconexão e sessões de quiz ao vivo (`sessions`) | Baixíssima latência; salas expiram em 2h e são perdidas se o servidor reiniciar |
 | **`localStorage`** | Navegador do Professor / Projetor | Cache local de turmas (`ranking-turma-v2`) e questionários (`ranking-turma-quizzes-v1`) | Permite operação em modo offline e sincronização entre abas via evento `storage` |
 | **`sessionStorage`** | Navegador (Host e Aluno) | Credenciais temporárias de reconexão (`hostToken`, `sessionId`, `pin`) | Recupera a sessão ao recarregar a aba sem perder o lugar na sala |

@@ -32,16 +32,64 @@ export function isLocalAddress(ip?: string | null): boolean {
 }
 
 /**
- * Extrai o IP do cliente a partir da requisição Express (sem confiar cegamente em X-Forwarded-For).
+ * Verifica se a requisição passou por um proxy/túnel (ex: Cloudflare Tunnel, ngrok, reverse proxy).
+ * Impede que um aluno acessando via túnel (onde remoteAddress local é 127.0.0.1) seja tratado como localhost.
+ */
+export function isProxiedRequest(headers?: Record<string, string | string[] | undefined>): boolean {
+  if (!headers) return false;
+  if (
+    headers['cf-connecting-ip'] ||
+    headers['cf-ray'] ||
+    headers['x-forwarded-for'] ||
+    headers['x-forwarded-host'] ||
+    headers['forwarded']
+  ) {
+    return true;
+  }
+
+  const hostHeader = typeof headers.host === 'string' ? headers.host.trim().toLowerCase() : '';
+  if (hostHeader) {
+    const hostname = hostHeader.startsWith('[')
+      ? hostHeader.slice(1, hostHeader.indexOf(']'))
+      : hostHeader.split(':')[0];
+    if (hostname && !isLocalAddress(hostname)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+/**
+ * Extrai o IP real do cliente para rate limiting (respeitando CF-Connecting-IP / X-Forwarded-For).
  */
 export function getRequestIp(req: Request): string {
+  const cfIp = req.header('cf-connecting-ip')?.trim();
+  if (cfIp) return cfIp;
+
+  const xff = req.header('x-forwarded-for');
+  if (xff) {
+    const first = xff.split(',')[0]?.trim();
+    if (first) return first;
+  }
+
   return req.socket?.remoteAddress || req.ip || 'unknown';
 }
 
 /**
- * Extrai o IP do cliente a partir de uma conexão Socket.IO.
+ * Extrai o IP real do cliente a partir de uma conexão Socket.IO (para rate limiting).
  */
 export function getSocketIp(socket: Socket): string {
+  const headers = socket.handshake?.headers;
+  const cfIp = typeof headers?.['cf-connecting-ip'] === 'string' ? headers['cf-connecting-ip'].trim() : '';
+  if (cfIp) return cfIp;
+
+  const xff = typeof headers?.['x-forwarded-for'] === 'string' ? headers['x-forwarded-for'] : '';
+  if (xff) {
+    const first = xff.split(',')[0]?.trim();
+    if (first) return first;
+  }
+
   return socket.conn?.remoteAddress || socket.handshake?.address || 'unknown';
 }
 
@@ -85,7 +133,11 @@ export function isAdminHttpRequest(req: Request): boolean {
     return true;
   }
 
-  return isLocalAddress(getRequestIp(req));
+  if (isProxiedRequest(req.headers)) {
+    return false;
+  }
+
+  return isLocalAddress(req.socket?.remoteAddress || req.ip);
 }
 
 /**
@@ -99,7 +151,11 @@ export function isAdminSocket(socket: Socket): boolean {
     return true;
   }
 
-  return isLocalAddress(getSocketIp(socket));
+  if (isProxiedRequest(socket.handshake?.headers)) {
+    return false;
+  }
+
+  return isLocalAddress(socket.conn?.remoteAddress || socket.handshake?.address);
 }
 
 /**

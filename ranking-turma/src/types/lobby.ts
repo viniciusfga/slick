@@ -180,6 +180,7 @@ export interface NetworkAddress {
 export interface NetworkInfo {
   primaryIp: string | null;
   addresses: NetworkAddress[];
+  publicUrl?: string | null;
 }
 
 export interface SyncStudent {

@@ -17,7 +17,7 @@
 | **Relatório Final e Histórico** | Implementado | KPIs, gráfico de acertos, análise por pergunta, histórico no servidor e exportação em PDF (A4) |
 | **Avatares e Personalização** | Parcial | 46 avatares selecionáveis pelo professor e atribuição automática no lobby; escolha pelo aluno planejada |
 | **Áudio (BGM / Efeitos Sonoros)** | Planejado | Há documento de curadoria de áudio na raiz, mas ainda não há reprodução de áudio no código |
-| **Firebase (Nuvem / Login)** | Planejado | Arquitetura preparada para migração futura; ainda não implementado |
+| **Firebase (Cloud Firestore + Security Rules)** | Implementado | Persistência em nuvem no projeto `slick-quiz` (`classes`, `quizzes`, `history`, `meta`), migração automática e regras publicadas |
 
 ---
 

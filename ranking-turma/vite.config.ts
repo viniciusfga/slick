@@ -6,6 +6,7 @@ export default defineConfig({
   plugins: [react()],
   server: {
     host: '0.0.0.0',
+    allowedHosts: true,
     proxy: {
       '/socket.io': {
         target: 'http://localhost:3001',
